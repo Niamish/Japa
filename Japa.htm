@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Japa Counter</title>
+    <meta name="theme-color" content="#1a1225">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Japa">
+    <link rel="manifest" href="data:application/json,{%22name%22:%22Japa%20Counter%22,%22short_name%22:%22Japa%22,%22start_url%22:%22.%22,%22display%22:%22standalone%22,%22background_color%22:%22%231a1225%22,%22theme_color%22:%22%231a1225%22,%22icons%22:[{%22src%22:%22data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20100%20100'%3E%3Ccircle%20cx='50'%20cy='50'%20r='45'%20fill='%231a1225'%20stroke='%23d4a574'%20stroke-width='3'/%3E%3Ctext%20x='50'%20y='62'%20text-anchor='middle'%20fill='%23d4a574'%20font-size='28'%3E%E0%A5%90%3C/text%3E%3C/svg%3E%22,%22sizes%22:%22512x512%22,%22type%22:%22image/svg+xml%22}]}"
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;500;600&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --gold: #d4a574;
+            --gold-light: #e8c9a0;
+            --gold-dark: #b8956a;
+            --deep-purple: #1a1225;
+            --purple-mid: #2d1f3d;
+            --text-light: #f5f0eb;
+            --text-muted: #a89b8c;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--deep-purple);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Animated background */
+        .bg-gradient {
+            position: fixed;
+            inset: 0;
+            background: 
+                radial-gradient(ellipse at 20% 20%, rgba(212, 165, 116, 0.08) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 80%, rgba(139, 92, 246, 0.06) 0%, transparent 50%),
+                radial-gradient(ellipse at 50% 50%, rgba(212, 165, 116, 0.03) 0%, transparent 70%),
+                linear-gradient(180deg, #1a1225 0%, #0f0a14 100%);
+            z-index: 0;
+        }
+
+        /* Floating particles */
+        .particles {
+            position: fixed;
+            inset: 0;
+            overflow: hidden;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        .particle {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            background: var(--gold);
+            border-radius: 50%;
+            opacity: 0;
+            animation: float-particle 8s infinite;
+        }
+
+        @keyframes float-particle {
+            0% {
+                opacity: 0;
+                transform: translateY(100vh) scale(0);
+            }
+            10% {
+                opacity: 0.6;
+            }
+            90% {
+                opacity: 0.6;
+            }
+            100% {
+                opacity: 0;
+                transform: translateY(-20vh) scale(1);
+            }
+        }
+
+        /* Main container */
+        .container {
+            position: relative;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 2rem;
+            width: 100%;
+            max-width: 420px;
+        }
+
+        /* Header */
+        .header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .header h1 {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 2rem;
+            font-weight: 300;
+            color: var(--gold);
+            letter-spacing: 0.3em;
+            text-transform: uppercase;
+            margin-bottom: 0.5rem;
+        }
+
+        .header .sanskrit {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 1.1rem;
+            color: var(--text-muted);
+            font-style: italic;
+            letter-spacing: 0.1em;
+        }
+
+        /* Counter display */
+        .counter-display {
+            position: relative;
+            width: 280px;
+            height: 280px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 2.5rem;
+        }
+
+        /* Rotating ring */
+        .ring-outer {
+            position: absolute;
+            inset: 0;
+            border-radius: 50%;
+            border: 1px solid rgba(212, 165, 116, 0.2);
+            animation: rotate-slow 60s linear infinite;
+        }
+
+        .ring-outer::before {
+            content: '';
+            position: absolute;
+            top: -3px;
+            left: 50%;
+            width: 6px;
+            height: 6px;
+            background: var(--gold);
+            border-radius: 50%;
+            box-shadow: 0 0 20px var(--gold);
+        }
+
+        @keyframes rotate-slow {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .ring-inner {
+            position: absolute;
+            inset: 20px;
+            border-radius: 50%;
+            border: 1px solid rgba(212, 165, 116, 0.15);
+            animation: rotate-slow 45s linear infinite reverse;
+        }
+
+        /* Mala beads visualization */
+        .mala-ring {
+            position: absolute;
+            inset: 35px;
+            border-radius: 50%;
+        }
+
+        .mala-bead {
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            background: rgba(212, 165, 116, 0.2);
+            border-radius: 50%;
+            left: 50%;
+            top: 50%;
+            transform-origin: 0 0;
+            transition: all 0.3s ease;
+        }
+
+        .mala-bead.active {
+            background: var(--gold);
+            box-shadow: 0 0 15px rgba(212, 165, 116, 0.6);
+        }
+
+        .mala-bead.completed {
+            background: rgba(212, 165, 116, 0.5);
+        }
+
+        /* Center counter */
+        .counter-center {
+            position: relative;
+            width: 160px;
+            height: 160px;
+            background: linear-gradient(145deg, rgba(45, 31, 61, 0.9), rgba(26, 18, 37, 0.95));
+            border-radius: 50%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid rgba(212, 165, 116, 0.2);
+            box-shadow: 
+                0 20px 60px rgba(0, 0, 0, 0.4),
+                inset 0 1px 0 rgba(255, 255, 255, 0.05);
+        }
+
+        .count-number {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 4rem;
+            font-weight: 300;
+            color: var(--text-light);
+            line-height: 1;
+            transition: transform 0.15s ease;
+        }
+
+        .count-number.pulse {
+            transform: scale(1.1);
+        }
+
+        .count-label {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            margin-top: 0.5rem;
+        }
+
+        /* Round counter */
+        .round-display {
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+            margin-bottom: 2.5rem;
+        }
+
+        .round-item {
+            text-align: center;
+        }
+
+        .round-value {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 1.8rem;
+            color: var(--gold-light);
+            font-weight: 400;
+        }
+
+        .round-label {
+            font-size: 0.65rem;
+            color: var(--text-muted);
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            margin-top: 0.25rem;
+        }
+
+        .divider {
+            width: 1px;
+            height: 40px;
+            background: linear-gradient(180deg, transparent, rgba(212, 165, 116, 0.3), transparent);
+        }
+
+        /* Main button */
+        .count-btn {
+            position: relative;
+            width: 100%;
+            max-width: 320px;
+            padding: 1.25rem 2rem;
+            background: linear-gradient(135deg, var(--gold-dark), var(--gold));
+            border: none;
+            border-radius: 60px;
+            color: var(--deep-purple);
+            font-family: 'Inter', sans-serif;
+            font-size: 0.85rem;
+            font-weight: 500;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            overflow: hidden;
+        }
+
+        .count-btn::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, var(--gold-light), var(--gold));
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .count-btn:hover::before {
+            opacity: 1;
+        }
+
+        .count-btn:active {
+            transform: scale(0.98);
+        }
+
+        .count-btn span {
+            position: relative;
+            z-index: 1;
+        }
+
+        .btn-ripple {
+            position: absolute;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.4);
+            transform: scale(0);
+            animation: ripple 0.6s ease-out;
+            pointer-events: none;
+        }
+
+        @keyframes ripple {
+            to {
+                transform: scale(4);
+                opacity: 0;
+            }
+        }
+
+        /* Control buttons */
+        .controls {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1.5rem;
+        }
+
+        .control-btn {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            border: 1px solid rgba(212, 165, 116, 0.3);
+            background: rgba(45, 31, 61, 0.5);
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .control-btn:hover {
+            border-color: var(--gold);
+            color: var(--gold);
+            background: rgba(212, 165, 116, 0.1);
+        }
+
+        .control-btn svg {
+            width: 20px;
+            height: 20px;
+        }
+
+        /* Settings panel */
+        .settings-panel {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: linear-gradient(180deg, rgba(26, 18, 37, 0.98), rgba(15, 10, 20, 0.99));
+            border-top: 1px solid rgba(212, 165, 116, 0.2);
+            padding: 2rem;
+            transform: translateY(100%);
+            transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 100;
+        }
+
+        .settings-panel.open {
+            transform: translateY(0);
+        }
+
+        .settings-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .settings-header h3 {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 1.3rem;
+            color: var(--gold);
+            font-weight: 400;
+            letter-spacing: 0.1em;
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            padding: 0.5rem;
+        }
+
+        .setting-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem 0;
+            border-bottom: 1px solid rgba(212, 165, 116, 0.1);
+        }
+
+        .setting-label {
+            color: var(--text-light);
+            font-size: 0.9rem;
+        }
+
+        .setting-input {
+            width: 80px;
+            padding: 0.5rem 1rem;
+            background: rgba(45, 31, 61, 0.5);
+            border: 1px solid rgba(212, 165, 116, 0.3);
+            border-radius: 8px;
+            color: var(--text-light);
+            font-size: 1rem;
+            text-align: center;
+            font-family: 'Cormorant Garamond', serif;
+        }
+
+        .setting-input:focus {
+            outline: none;
+            border-color: var(--gold);
+        }
+
+        /* Toast notification */
+        .toast {
+            position: fixed;
+            top: 2rem;
+            left: 50%;
+            transform: translateX(-50%) translateY(-100px);
+            background: linear-gradient(135deg, var(--gold-dark), var(--gold));
+            color: var(--deep-purple);
+            padding: 1rem 2rem;
+            border-radius: 30px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            letter-spacing: 0.1em;
+            opacity: 0;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 200;
+        }
+
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+
+        /* Completion overlay */
+        .completion-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(26, 18, 37, 0.95);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 150;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.5s ease;
+        }
+
+        .completion-overlay.show {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .completion-icon {
+            width: 80px;
+            height: 80px;
+            border: 2px solid var(--gold);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 1.5rem;
+            animation: pulse-glow 2s ease infinite;
+        }
+
+        @keyframes pulse-glow {
+            0%, 100% { box-shadow: 0 0 20px rgba(212, 165, 116, 0.3); }
+            50% { box-shadow: 0 0 40px rgba(212, 165, 116, 0.6); }
+        }
+
+        .completion-icon svg {
+            width: 40px;
+            height: 40px;
+            color: var(--gold);
+        }
+
+        .completion-text {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 1.5rem;
+            color: var(--gold-light);
+            margin-bottom: 0.5rem;
+        }
+
+        .completion-subtext {
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            margin-bottom: 2rem;
+        }
+
+        .continue-btn {
+            padding: 1rem 2.5rem;
+            background: transparent;
+            border: 1px solid var(--gold);
+            border-radius: 30px;
+            color: var(--gold);
+            font-size: 0.8rem;
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .continue-btn:hover {
+            background: var(--gold);
+            color: var(--deep-purple);
+        }
+
+        /* Responsive */
+        @media (max-width: 480px) {
+            .container {
+                padding: 1.5rem;
+            }
+
+            .counter-display {
+                width: 240px;
+                height: 240px;
+            }
+
+            .counter-center {
+                width: 130px;
+                height: 130px;
+            }
+
+            .count-number {
+                font-size: 3.5rem;
+            }
+
+            .header h1 {
+                font-size: 1.6rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-gradient"></div>
+    
+    <div class="particles" id="particles"></div>
+
+    <div class="container">
+        <div class="header">
+            <h1>Japa</h1>
+            <p class="sanskrit">हरे कृष्ण</p>
+        </div>
+
+        <div class="counter-display">
+            <div class="ring-outer"></div>
+            <div class="ring-inner"></div>
+            <div class="mala-ring" id="malaRing"></div>
+            <div class="counter-center">
+                <span class="count-number" id="countNumber">0</span>
+                <span class="count-label">of <span id="beadsPerRound">108</span></span>
+            </div>
+        </div>
+
+        <div class="round-display">
+            <div class="round-item">
+                <div class="round-value" id="roundCount">0</div>
+                <div class="round-label">Rounds</div>
+            </div>
+            <div class="divider"></div>
+            <div class="round-item">
+                <div class="round-value" id="totalCount">0</div>
+                <div class="round-label">Total</div>
+            </div>
+        </div>
+
+        <button class="count-btn" id="countBtn">
+            <span>Count Bead</span>
+        </button>
+
+        <div class="controls">
+            <button class="control-btn" id="undoBtn" title="Undo">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M3 10h10a5 5 0 0 1 5 5v2M3 10l4-4M3 10l4 4"/>
+                </svg>
+            </button>
+            <button class="control-btn" id="resetBtn" title="Reset">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M1 4v6h6M23 20v-6h-6"/>
+                    <path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 0 1 3.51 15"/>
+                </svg>
+            </button>
+            <button class="control-btn" id="settingsBtn" title="Settings">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="3"/>
+                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <!-- Settings Panel -->
+    <div class="settings-panel" id="settingsPanel">
+        <div class="settings-header">
+            <h3>Settings</h3>
+            <button class="close-btn" id="closeSettings">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M18 6L6 18M6 6l12 12"/>
+                </svg>
+            </button>
+        </div>
+        <div class="setting-item">
+            <span class="setting-label">Beads per Round</span>
+            <input type="number" class="setting-input" id="beadsInput" value="108" min="1" max="1000">
+        </div>
+        <div class="setting-item">
+            <span class="setting-label">Target Rounds</span>
+            <input type="number" class="setting-input" id="targetInput" value="16" min="1" max="100">
+        </div>
+        <div class="setting-item" id="installItem" style="display: none;">
+            <span class="setting-label">Install as App</span>
+            <button class="control-btn" id="installBtn" style="width: auto; padding: 0.5rem 1rem; border-radius: 8px;">
+                Install
+            </button>
+        </div>
+    </div>
+
+    <!-- Completion Overlay -->
+    <div class="completion-overlay" id="completionOverlay">
+        <div class="completion-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                <polyline points="22 4 12 14.01 9 11.01"/>
+            </svg>
+        </div>
+        <div class="completion-text">Round Complete!</div>
+        <div class="completion-subtext" id="roundMessage">Beautiful dedication</div>
+        <button class="continue-btn" id="continueBtn">Continue</button>
+    </div>
+
+    <!-- Toast -->
+    <div class="toast" id="toast"></div>
+
+    <script>
+        // State
+        let state = {
+            count: 0,
+            rounds: 0,
+            total: 0,
+            beadsPerRound: 108,
+            targetRounds: 16,
+            history: []
+        };
+
+        // DOM Elements
+        const countNumber = document.getElementById('countNumber');
+        const roundCount = document.getElementById('roundCount');
+        const totalCount = document.getElementById('totalCount');
+        const beadsPerRoundLabel = document.getElementById('beadsPerRound');
+        const countBtn = document.getElementById('countBtn');
+        const undoBtn = document.getElementById('undoBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const settingsBtn = document.getElementById('settingsBtn');
+        const settingsPanel = document.getElementById('settingsPanel');
+        const closeSettings = document.getElementById('closeSettings');
+        const beadsInput = document.getElementById('beadsInput');
+        const targetInput = document.getElementById('targetInput');
+        const completionOverlay = document.getElementById('completionOverlay');
+        const roundMessage = document.getElementById('roundMessage');
+        const continueBtn = document.getElementById('continueBtn');
+        const toast = document.getElementById('toast');
+        const malaRing = document.getElementById('malaRing');
+
+        // Create particles
+        function createParticles() {
+            const container = document.getElementById('particles');
+            for (let i = 0; i < 20; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.style.left = Math.random() * 100 + '%';
+                particle.style.animationDelay = Math.random() * 8 + 's';
+                particle.style.animationDuration = (6 + Math.random() * 4) + 's';
+                container.appendChild(particle);
+            }
+        }
+
+        // Create mala beads visualization
+        function createMalaBeads() {
+            malaRing.innerHTML = '';
+            const beadCount = Math.min(state.beadsPerRound, 108);
+            const radius = 97;
+            
+            for (let i = 0; i < beadCount; i++) {
+                const bead = document.createElement('div');
+                bead.className = 'mala-bead';
+                const angle = (i / beadCount) * 2 * Math.PI - Math.PI / 2;
+                const x = Math.cos(angle) * radius;
+                const y = Math.sin(angle) * radius;
+                bead.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%)`;
+                malaRing.appendChild(bead);
+            }
+            updateMalaBeads();
+        }
+
+        // Update mala beads visualization
+        function updateMalaBeads() {
+            const beads = malaRing.querySelectorAll('.mala-bead');
+            const beadCount = beads.length;
+            const ratio = state.beadsPerRound / beadCount;
+            
+            beads.forEach((bead, index) => {
+                const beadNumber = Math.floor(index * ratio);
+                bead.classList.remove('active', 'completed');
+                
+                if (beadNumber < state.count - 1) {
+                    bead.classList.add('completed');
+                } else if (beadNumber === state.count - 1) {
+                    bead.classList.add('active');
+                }
+            });
+        }
+
+        // Update display
+        function updateDisplay() {
+            countNumber.textContent = state.count;
+            roundCount.textContent = state.rounds;
+            totalCount.textContent = state.total;
+            beadsPerRoundLabel.textContent = state.beadsPerRound;
+            updateMalaBeads();
+        }
+
+        // Pulse animation
+        function pulseCount() {
+            countNumber.classList.add('pulse');
+            setTimeout(() => countNumber.classList.remove('pulse'), 150);
+        }
+
+        // Ripple effect
+        function createRipple(e) {
+            const btn = e.currentTarget;
+            const ripple = document.createElement('span');
+            ripple.className = 'btn-ripple';
+            const rect = btn.getBoundingClientRect();
+            const size = Math.max(rect.width, rect.height);
+            ripple.style.width = ripple.style.height = size + 'px';
+            ripple.style.left = e.clientX - rect.left - size / 2 + 'px';
+            ripple.style.top = e.clientY - rect.top - size / 2 + 'px';
+            btn.appendChild(ripple);
+            setTimeout(() => ripple.remove(), 600);
+        }
+
+        // Show toast
+        function showToast(message) {
+            toast.textContent = message;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 2500);
+        }
+
+        // Count bead
+        function countBead(e) {
+            createRipple(e);
+            
+            state.history.push({ count: state.count, rounds: state.rounds, total: state.total });
+            if (state.history.length > 50) state.history.shift();
+            
+            state.count++;
+            state.total++;
+            pulseCount();
+            
+            if (state.count >= state.beadsPerRound) {
+                state.rounds++;
+                state.count = 0;
+                
+                if (state.rounds === state.targetRounds) {
+                    roundMessage.textContent = `${state.targetRounds} rounds complete! 🙏`;
+                } else {
+                    roundMessage.textContent = `Round ${state.rounds} of ${state.targetRounds}`;
+                }
+                
+                setTimeout(() => {
+                    completionOverlay.classList.add('show');
+                }, 300);
+            }
+            
+            updateDisplay();
+            saveState();
+        }
+
+        // Undo
+        function undo() {
+            if (state.history.length > 0) {
+                const prev = state.history.pop();
+                state.count = prev.count;
+                state.rounds = prev.rounds;
+                state.total = prev.total;
+                updateDisplay();
+                saveState();
+                showToast('Undone');
+            }
+        }
+
+        // Reset
+        function reset() {
+            state.count = 0;
+            state.rounds = 0;
+            state.total = 0;
+            state.history = [];
+            updateDisplay();
+            createMalaBeads();
+            saveState();
+            showToast('Counter reset');
+        }
+
+        // Save/Load state
+        function saveState() {
+            localStorage.setItem('japaCounter', JSON.stringify(state));
+        }
+
+        function loadState() {
+            const saved = localStorage.getItem('japaCounter');
+            if (saved) {
+                const parsed = JSON.parse(saved);
+                state = { ...state, ...parsed };
+            }
+        }
+
+        // Event listeners
+        countBtn.addEventListener('click', countBead);
+        undoBtn.addEventListener('click', undo);
+        resetBtn.addEventListener('click', reset);
+        
+        settingsBtn.addEventListener('click', () => {
+            settingsPanel.classList.add('open');
+        });
+        
+        closeSettings.addEventListener('click', () => {
+            settingsPanel.classList.remove('open');
+        });
+        
+        beadsInput.addEventListener('change', () => {
+            state.beadsPerRound = parseInt(beadsInput.value) || 108;
+            createMalaBeads();
+            updateDisplay();
+            saveState();
+        });
+        
+        targetInput.addEventListener('change', () => {
+            state.targetRounds = parseInt(targetInput.value) || 16;
+            saveState();
+        });
+        
+        continueBtn.addEventListener('click', () => {
+            completionOverlay.classList.remove('show');
+        });
+
+        // Keyboard support
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space' && !settingsPanel.classList.contains('open')) {
+                e.preventDefault();
+                countBtn.click();
+            }
+        });
+
+        // PWA Install
+        let deferredPrompt;
+        const installItem = document.getElementById('installItem');
+        const installBtn = document.getElementById('installBtn');
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            installItem.style.display = 'flex';
+        });
+
+        installBtn?.addEventListener('click', async () => {
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                const { outcome } = await deferredPrompt.userChoice;
+                if (outcome === 'accepted') {
+                    showToast('App installed!');
+                    installItem.style.display = 'none';
+                }
+                deferredPrompt = null;
+            }
+        });
+
+        // Register service worker for offline use
+        if ('serviceWorker' in navigator) {
+            const swCode = `
+                const CACHE = 'japa-v1';
+                self.addEventListener('install', e => self.skipWaiting());
+                self.addEventListener('activate', e => e.waitUntil(clients.claim()));
+                self.addEventListener('fetch', e => e.respondWith(
+                    caches.match(e.request).then(r => r || fetch(e.request).then(res => {
+                        const clone = res.clone();
+                        caches.open(CACHE).then(c => c.put(e.request, clone));
+                        return res;
+                    }))
+                ));
+            `;
+            const blob = new Blob([swCode], { type: 'application/javascript' });
+            navigator.serviceWorker.register(URL.createObjectURL(blob)).catch(() => {});
+        }
+
+        // Initialize
+        loadState();
+        beadsInput.value = state.beadsPerRound;
+        targetInput.value = state.targetRounds;
+        createParticles();
+        createMalaBeads();
+        updateDisplay();
+    </script>
+</body>
+</html>
